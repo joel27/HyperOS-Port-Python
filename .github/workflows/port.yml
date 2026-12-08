@@ -44,12 +44,14 @@ jobs:
       - name: Resumen del port
         if: always()
         run: |
-          echo "===== ULTIMAS 80 LINEAS ====="
-          tail -n 80 port.log || true
-          echo "===== ERRORES ====="
-          grep -inE "error|fail|no such file|not found|unsupported" port.log | tail -n 30 || true
-          echo "===== ARBOL out ====="
-          find out -maxdepth 4 | head -n 40
+          echo "===== PRIMEROS ERRORES ====="
+          grep -inE "error|fail|no space|killed|denied|unsupported|invalid|corrupt" port.log | head -n 30 || true
+          echo "===== DISCO ====="
+          df -h / || true
+          echo "===== PRIMERAS 60 LINEAS ====="
+          head -n 60 port.log || true
+          echo "===== build ====="
+          ls -la build/baserom build/portrom 2>&1 | head -n 30
       - name: Partir en trozos
         run: |
           ls -lh out/
@@ -65,4 +67,3 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "port-${{ github.run_number }}" \
             --notes "Port star"
-            
