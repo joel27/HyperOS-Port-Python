@@ -14,8 +14,10 @@ permissions:
   contents: write
 jobs:
   port:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 330
+    env:
+      PIP_BREAK_SYSTEM_PACKAGES: "1"
     defaults:
       run:
         working-directory: hyperos_port
