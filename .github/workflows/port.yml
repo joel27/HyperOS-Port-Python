@@ -42,10 +42,10 @@ jobs:
         run: sudo ./port.sh "$BASE" "$PORT"
       - name: Partir en trozos
         run: |
-          ls -lh *.zip
+          ls -lh out/
           mkdir pub
-          f=$(ls -t *.zip | head -1)
-          split -b 1900M "$f" pub/"$f".part_
+          f=$(ls -t out/*.zip | head -1)
+          split -b 1900M "$f" pub/"$(basename "$f")".part_
       - name: Publicar release
         working-directory: .
         env:
