@@ -46,14 +46,23 @@ jobs:
       - name: Resumen del port
         if: always()
         run: |
+          echo "===== PARTICIONES EXTRAIDAS ====="
+          echo "-- base:"; ls build/baserom/images 2>&1
+          echo "-- donante:"; ls build/portrom/images 2>&1
+          echo "===== EXTRACCION ====="
+          grep -inE "extract|payload|erofs|partition" port.log | head -n 40 || true
           echo "===== PRIMEROS ERRORES ====="
-          grep -inE "error|fail|no space|killed|denied|unsupported|invalid|corrupt" port.log | head -n 30 || true
-          echo "===== DISCO ====="
-          df -h / || true
-          echo "===== PRIMERAS 60 LINEAS ====="
-          head -n 60 port.log || true
-          echo "===== build ====="
-          ls -la build/baserom build/portrom 2>&1 | head -n 30
+          grep -inE "error|fail|no space|killed|denied|unsupported|invalid|corrupt" port.log | head -n 15 || true
+      - name: Publicar log
+        if: always()
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "log-${{ github.run_number }}" hyperos_port/port.log \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "log-${{ github.run_number }}" \
+            --notes "Log del port"
       - name: Partir en trozos
         run: |
           ls -lh out/
