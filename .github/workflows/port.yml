@@ -39,7 +39,17 @@ jobs:
         env:
           BASE: ${{ inputs.base_url }}
           PORT: ${{ inputs.port_url }}
-        run: sudo ./port.sh "$BASE" "$PORT"
+        shell: bash
+        run: sudo ./port.sh "$BASE" "$PORT" 2>&1 | tee port.log
+      - name: Resumen del port
+        if: always()
+        run: |
+          echo "===== ULTIMAS 80 LINEAS ====="
+          tail -n 80 port.log || true
+          echo "===== ERRORES ====="
+          grep -inE "error|fail|no such file|not found|unsupported" port.log | tail -n 30 || true
+          echo "===== ARBOL out ====="
+          find out -maxdepth 4 | head -n 40
       - name: Partir en trozos
         run: |
           ls -lh out/
@@ -55,3 +65,4 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "port-${{ github.run_number }}" \
             --notes "Port star"
+            
