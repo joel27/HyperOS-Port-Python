@@ -2,21 +2,39 @@ name: port-star
 on:
   workflow_dispatch:
     inputs:
-      base_url: { description: "https://cdnorg.d.miui.com/OS2.0.7.0.UKAMIXM/star_global-ota_full-OS2.0.7.0.UKAMIXM-user-14.0-32d5cd92ee.zip", required: true }
-      port_url: { description: "https://cdnorg.d.miui.com/OS4.0.5.0.XFRMIXM/hongkong_global-ota_full-OS4.0.5.0.XFRMIXM-user-17.0-a56e9cc201.zip", required: true }
+      base_url:
+        description: "URL directa zip OTA (base star)"
+        required: true
+        default: "https://cdnorg.d.miui.com/OS2.0.7.0.UKAMIXM/star_global-ota_full-OS2.0.7.0.UKAMIXM-user-14.0-32d5cd92ee.zip"
+      port_url:
+        description: "URL directa zip OTA (donante)"
+        required: true
+        default: "https://cdnorg.d.miui.com/OS4.0.5.0.XFRMIXM/hongkong_global-ota_full-OS4.0.5.0.XFRMIXM-user-17.0-a56e9cc201.zip"
 permissions:
   contents: write
 jobs:
   port:
     runs-on: ubuntu-22.04
     timeout-minutes: 330
+    defaults:
+      run:
+        working-directory: hyperos_port
     steps:
-      - uses: actions/checkout@v4
+      - name: Clonar toraidl/hyperos_port
+        uses: actions/checkout@v4
+        with:
+          repository: toraidl/hyperos_port
+          path: hyperos_port
       - name: Liberar espacio
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache
           df -h /
-      - run: sudo ./setup.sh
+      - name: Revisar archivos
+        run: |
+          ls -la
+          chmod +x *.sh
+      - name: Dependencias
+        run: sudo ./setup.sh
       - name: Portar
         env:
           BASE: ${{ inputs.base_url }}
@@ -24,10 +42,16 @@ jobs:
         run: sudo ./port.sh "$BASE" "$PORT"
       - name: Partir en trozos
         run: |
+          ls -lh *.zip
           mkdir pub
           f=$(ls -t *.zip | head -1)
           split -b 1900M "$f" pub/"$f".part_
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: port-${{ github.run_number }}
-          files: pub/*
+      - name: Publicar release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "port-${{ github.run_number }}" hyperos_port/pub/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "port-${{ github.run_number }}" \
+            --notes "Port star"
